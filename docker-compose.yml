@@ -1,23 +1,30 @@
 services:
+  jaeger-init:
+    image: busybox:1.37.0
+    user: "0:0"
+    command:
+      - sh
+      - -c
+      - mkdir -p /badger/key /badger/data && chown -R 10001:0 /badger
+    volumes:
+      - jaeger-badger:/badger
+
   jaeger:
-    image: jaegertracing/all-in-one:${JAEGER_IMAGE_TAG}
+    image: jaegertracing/jaeger:${JAEGER_IMAGE_TAG}
     restart: unless-stopped
+    depends_on:
+      jaeger-init:
+        condition: service_completed_successfully
     env_file:
       - .env
-    environment:
-      SPAN_STORAGE_TYPE: badger
-      BADGER_EPHEMERAL: "false"
-      BADGER_DIRECTORY_VALUE: /badger/data
-      BADGER_DIRECTORY_KEY: /badger/key
-      COLLECTOR_OTLP_ENABLED: "true"
-      LOG_LEVEL: ${JAEGER_LOG_LEVEL}
     command:
-      - --badger.span-store-ttl=168h
+      - --config=/etc/jaeger/jaeger.yaml
     ports:
       - ${JAEGER_OTLP_HTTP_PORT}:4318
       - ${JAEGER_UI_PORT}:16686
     volumes:
       - jaeger-badger:/badger
+      - ./jaeger.yaml:/etc/jaeger/jaeger.yaml:ro
     labels:
       com.jaeger.service-name: ${JAEGER_SERVICE_NAME}
 
