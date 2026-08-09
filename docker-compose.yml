@@ -1,0 +1,25 @@
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:${JAEGER_IMAGE_TAG}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SPAN_STORAGE_TYPE: badger
+      BADGER_EPHEMERAL: "false"
+      BADGER_DIRECTORY_VALUE: /badger/data
+      BADGER_DIRECTORY_KEY: /badger/key
+      COLLECTOR_OTLP_ENABLED: "true"
+      LOG_LEVEL: ${JAEGER_LOG_LEVEL}
+    command:
+      - --badger.span-store-ttl=168h
+    ports:
+      - ${JAEGER_OTLP_HTTP_PORT}:4318
+      - ${JAEGER_UI_PORT}:16686
+    volumes:
+      - jaeger-badger:/badger
+    labels:
+      com.jaeger.service-name: ${JAEGER_SERVICE_NAME}
+
+volumes:
+  jaeger-badger:
